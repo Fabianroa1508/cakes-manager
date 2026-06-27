@@ -1,0 +1,272 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model tbl_usuarios {
+  id            String   @id @default(uuid())
+  nombre        String
+  email         String   @unique
+  password_hash String
+  activo        Boolean  @default(true)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  @@map("tbl_usuarios")
+}
+
+model tbl_productos {
+  id                 String                 @id @default(uuid())
+  nombre             String
+  descripcion        String?
+  categoria          String
+  tipo_producto      String
+  precio_unitario    Decimal                @db.Decimal(12, 2)
+  vida_util_dias     Int                    @default(5)
+  activo             Boolean                @default(true)
+  created_at         DateTime               @default(now())
+  updated_at         DateTime               @updatedAt
+  aplica_promocion   Boolean                @default(false)
+  cantidad_promocion Int?
+  valor_promocion    Decimal?               @db.Decimal(12, 2)
+  lotes              tbl_lotes_produccion[]
+  recetas            tbl_recetas[]
+  ventas_detalle     tbl_ventas_detalle[]
+
+  @@map("tbl_productos")
+}
+
+model tbl_insumos {
+  id                     String                       @id @default(uuid())
+  nombre                 String
+  unidad_medida          String
+  stock_actual           Decimal                      @default(0) @db.Decimal(12, 2)
+  activo                 Boolean                      @default(true)
+  created_at             DateTime                     @default(now())
+  updated_at             DateTime                     @updatedAt
+  costo_promedio         Decimal                      @default(0) @db.Decimal(12, 2)
+  ultimo_costo           Decimal                      @default(0) @db.Decimal(12, 2)
+  stock_minimo           Decimal                      @default(0) @db.Decimal(12, 2)
+  detalles_compras       tbl_detalle_compras[]
+  lotes_consumo          tbl_lotes_consumo_insumos[]
+  movimientos_inventario tbl_movimientos_inventario[]
+  recetas_detalle        tbl_recetas_detalle[]
+
+  @@map("tbl_insumos")
+}
+
+model tbl_recetas {
+  id            String                 @id @default(uuid())
+  producto_id   String
+  cantidad_base Int
+  created_at    DateTime               @default(now())
+  updated_at    DateTime               @updatedAt
+  activo        Boolean                @default(true)
+  nombre        String                 @unique
+  lotes         tbl_lotes_produccion[]
+  producto      tbl_productos          @relation(fields: [producto_id], references: [id])
+  detalles      tbl_recetas_detalle[]
+
+  @@map("tbl_recetas")
+}
+
+model tbl_recetas_detalle {
+  id         String      @id @default(uuid())
+  receta_id  String
+  insumo_id  String
+  cantidad   Decimal     @db.Decimal(12, 2)
+  created_at DateTime    @default(now())
+  updated_at DateTime    @updatedAt
+  insumo     tbl_insumos @relation(fields: [insumo_id], references: [id])
+  receta     tbl_recetas @relation(fields: [receta_id], references: [id])
+
+  @@map("tbl_recetas_detalle")
+}
+
+model tbl_lotes_produccion {
+  id                  String                      @id @default(uuid())
+  codigo_lote         String                      @unique
+  producto_id         String
+  cantidad_producida  Int
+  cantidad_disponible Int
+  fecha_produccion    DateTime
+  fecha_vencimiento   DateTime
+  observaciones       String?
+  created_at          DateTime                    @default(now())
+  updated_at          DateTime                    @updatedAt
+  receta_id           String
+  consumos_insumos    tbl_lotes_consumo_insumos[]
+  producto            tbl_productos               @relation(fields: [producto_id], references: [id])
+  receta              tbl_recetas                 @relation(fields: [receta_id], references: [id])
+  ventas_detalle      tbl_ventas_detalle[]
+
+  @@map("tbl_lotes_produccion")
+}
+
+model tbl_cuentas_financieras {
+  id            String                        @id @default(uuid())
+  nombre        String
+  tipo_cuenta   String
+  banco         String?
+  numero_cuenta String?
+  numero_llave  String?
+  titular       String?
+  saldo_actual  Decimal                       @default(0) @db.Decimal(12, 2)
+  activo        Boolean                       @default(true)
+  created_at    DateTime                      @default(now())
+  updated_at    DateTime                      @updatedAt
+  movimientos   tbl_movimientos_financieros[]
+
+  @@map("tbl_cuentas_financieras")
+}
+
+model tbl_movimientos_financieros {
+  id                   String                  @id @default(uuid())
+  cuenta_financiera_id String
+  tipo_movimiento      String
+  valor                Decimal                 @db.Decimal(12, 2)
+  descripcion          String?
+  referencia           String?
+  fecha_movimiento     DateTime                @default(now())
+  created_at           DateTime                @default(now())
+  updated_at           DateTime                @updatedAt
+  cuenta_financiera    tbl_cuentas_financieras @relation(fields: [cuenta_financiera_id], references: [id])
+
+  @@map("tbl_movimientos_financieros")
+}
+
+model tbl_transferencias_financieras {
+  id                  String   @id @default(uuid())
+  cuenta_origen_id    String
+  cuenta_destino_id   String
+  valor               Decimal  @db.Decimal(12, 2)
+  observaciones       String?
+  fecha_transferencia DateTime @default(now())
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  @@map("tbl_transferencias_financieras")
+}
+
+model tbl_compras {
+  id                   String                @id @default(uuid())
+  fecha_compra         DateTime              @default(now())
+  cuenta_financiera_id String?
+  valor_total          Decimal               @default(0) @db.Decimal(12, 2)
+  observaciones        String?
+  created_at           DateTime              @default(now())
+  updated_at           DateTime              @updatedAt
+  detalles             tbl_detalle_compras[]
+
+  @@map("tbl_compras")
+}
+
+model tbl_detalle_compras {
+  id             String      @id @default(uuid())
+  compra_id      String
+  insumo_id      String
+  cantidad       Decimal     @db.Decimal(12, 2)
+  valor_unitario Decimal     @db.Decimal(12, 2)
+  valor_total    Decimal     @db.Decimal(12, 2)
+  created_at     DateTime    @default(now())
+  updated_at     DateTime    @updatedAt
+  compra         tbl_compras @relation(fields: [compra_id], references: [id])
+  insumo         tbl_insumos @relation(fields: [insumo_id], references: [id])
+
+  @@map("tbl_detalle_compras")
+}
+
+model tbl_egresos {
+  id                   String   @id @default(uuid())
+  cuenta_financiera_id String?
+  concepto             String
+  valor                Decimal  @db.Decimal(12, 2)
+  observaciones        String?
+  fecha_egreso         DateTime @default(now())
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  @@map("tbl_egresos")
+}
+
+model tbl_ventas {
+  id              String               @id @default(uuid())
+  fecha_venta     DateTime             @default(now())
+  valor_total     Decimal              @db.Decimal(12, 2)
+  observaciones   String?
+  created_at      DateTime             @default(now())
+  updated_at      DateTime             @updatedAt
+  cliente_id      String?
+  nombre_cliente  String
+  valor_pagado    Decimal              @default(0) @db.Decimal(12, 2)
+  saldo_pendiente Decimal              @default(0) @db.Decimal(12, 2)
+  estado_pago     String               @default("PAGADO") @db.VarChar(20)
+  cliente         tbl_clientes?        @relation(fields: [cliente_id], references: [id])
+  detalles        tbl_ventas_detalle[]
+
+  @@map("tbl_ventas")
+}
+
+model tbl_ventas_detalle {
+  id              String               @id @default(uuid())
+  venta_id        String
+  producto_id     String
+  lote_id         String
+  cantidad        Int
+  precio_unitario Decimal              @db.Decimal(12, 2)
+  valor_total     Decimal              @db.Decimal(12, 2)
+  created_at      DateTime             @default(now())
+  updated_at      DateTime             @updatedAt
+  lote            tbl_lotes_produccion @relation(fields: [lote_id], references: [id])
+  producto        tbl_productos        @relation(fields: [producto_id], references: [id])
+  venta           tbl_ventas           @relation(fields: [venta_id], references: [id])
+
+  @@map("tbl_ventas_detalle")
+}
+
+model tbl_clientes {
+  id         String       @id @default(uuid())
+  nombre     String       @unique
+  telefono   String?
+  email      String?
+  activo     Boolean      @default(true)
+  created_at DateTime     @default(now())
+  updated_at DateTime     @updatedAt
+  ventas     tbl_ventas[]
+
+  @@map("tbl_clientes")
+}
+
+model tbl_movimientos_inventario {
+  id               String      @id @default(uuid())
+  insumo_id        String
+  tipo_movimiento  String
+  cantidad         Decimal     @db.Decimal(12, 2)
+  stock_anterior   Decimal     @db.Decimal(12, 2)
+  stock_nuevo      Decimal     @db.Decimal(12, 2)
+  referencia       String?
+  observaciones    String?
+  fecha_movimiento DateTime    @default(now())
+  created_at       DateTime    @default(now())
+  updated_at       DateTime    @updatedAt
+  insumo           tbl_insumos @relation(fields: [insumo_id], references: [id])
+
+  @@map("tbl_movimientos_inventario")
+}
+
+model tbl_lotes_consumo_insumos {
+  id         String               @id @default(uuid())
+  lote_id    String
+  insumo_id  String
+  cantidad   Decimal              @db.Decimal(12, 2)
+  created_at DateTime             @default(now())
+  updated_at DateTime             @updatedAt
+  insumo     tbl_insumos          @relation(fields: [insumo_id], references: [id])
+  lote       tbl_lotes_produccion @relation(fields: [lote_id], references: [id])
+
+  @@map("tbl_lotes_consumo_insumos")
+}
