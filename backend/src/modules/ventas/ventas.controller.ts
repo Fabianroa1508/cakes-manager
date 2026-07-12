@@ -65,7 +65,9 @@ export const obtenerVenta = async (
     res: Response
 ) => {
     try {
-        const venta = await getVentaById(req.params.id);
+        const id = req.params.id as string;
+
+        const venta = await getVentaById(id);
         res.json(venta);
     } catch (error: any) {
         res.status(400).json({
@@ -79,10 +81,9 @@ export const actualizarVenta = async (
     res: Response
 ) => {
     try {
-        const venta = await updateVenta(
-            req.params.id,
-            req.body
-        );
+        const id = req.params.id as string;
+
+        const venta = await updateVenta(id, req.body);
 
         res.json(venta);
     } catch (error: any) {
